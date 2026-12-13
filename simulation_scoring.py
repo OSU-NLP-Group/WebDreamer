@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image
 import re
 import time
+import tempfile
 from tqdm import tqdm
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from world_model import WebWorldModel
@@ -445,24 +446,25 @@ def evaluate_simulation(screenshots, actions, task, url, action_description_list
                         num_of_sim=3,
                         steps=1,
                         n=10, num_workers=15):
-    # this is for the sft model
-    screenshots[-1].save("last_screenshot.png", "PNG")
     converted_screenshot = pil_to_b64(screenshots[-1])
 
     preds = []
-    with ThreadPoolExecutor(max_workers=num_workers) as executor:
-        futures = []
-        for action_description in action_description_list:
-            for sim_idx in range(num_of_sim):
-                futures.append(executor.submit(single_action_simulation, screenshots,
-                                               converted_screenshot,
-                                               "last_screenshot.png",  # this is for the sft model
-                                               actions, task, url, action_description, sim_idx, models, steps, n))
+    with tempfile.TemporaryDirectory(prefix='webdreamer-simulation-') as directory:
+        screenshot_path = os.path.join(directory, 'last_screenshot.png')
+        screenshots[-1].save(screenshot_path, "PNG")
+        with ThreadPoolExecutor(max_workers=num_workers) as executor:
+            futures = []
+            for action_description in action_description_list:
+                for sim_idx in range(num_of_sim):
+                    futures.append(executor.submit(single_action_simulation, screenshots,
+                                                   converted_screenshot,
+                                                   screenshot_path,  # this is for the sft model
+                                                   actions, task, url, action_description, sim_idx, models, steps, n))
 
-        for future in tqdm(as_completed(futures), total=len(futures)):
-            result = future.result()
-            if result:
-                preds.append(result)
+            for future in tqdm(as_completed(futures), total=len(futures)):
+                result = future.result()
+                if result:
+                    preds.append(result)
 
     # Organize the output
     all_scores = {}
