@@ -13,6 +13,17 @@ from world_model import WebWorldModel
 
 client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
 
+
+def _model_sample_counts(models, n):
+    if not models:
+        raise ValueError('models must contain at least one model')
+    if n <= 0:
+        raise ValueError('n must be positive')
+    count, remainder = divmod(n, len(models))
+    return [(model, count + (index < remainder)) for index, model in enumerate(models)
+            if count + (index < remainder) > 0]
+
+
 def pil_to_b64(img: Image.Image) -> str:
     with BytesIO() as image_buffer:
         img.save(image_buffer, format="PNG")
@@ -112,13 +123,13 @@ On the right track to success: "yes" or "no"
     ]
 
     all_responses = []
-    for model in models:
+    for model, sample_count in _model_sample_counts(models, n):
         response = client.chat.completions.create(
             model=model,
             messages=messages,
             max_tokens=256,
             top_p=top_p,
-            n=n // len(models)
+            n=sample_count
         )
         all_responses.extend(response.choices)
 
@@ -238,13 +249,13 @@ On the right track to success: "yes" or "no"
     ]
 
     all_responses = []
-    for model in models:
+    for model, sample_count in _model_sample_counts(models, n):
         response = client.chat.completions.create(
             model=model,
             messages=messages,
             max_tokens=256,
             top_p=top_p,
-            n=n // len(models)
+            n=sample_count
         )
         all_responses.extend(response.choices)
 
@@ -372,13 +383,13 @@ On the right track to success: "yes" or "no"
     ]
 
     all_responses = []
-    for model in models:
+    for model, sample_count in _model_sample_counts(models, n):
         response = client.chat.completions.create(
             model=model,
             messages=messages,
             max_tokens=256,
             top_p=top_p,
-            n=n // len(models)
+            n=sample_count
         )
         all_responses.extend(response.choices)
 
