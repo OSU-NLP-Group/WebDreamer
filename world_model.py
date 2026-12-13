@@ -30,6 +30,10 @@ def parse_proposed_action(text):
     return operation_type, element
 
 
+def _is_stop_action(action):
+    return re.match(r'\s*stop\b', action, re.IGNORECASE) is not None
+
+
 class WebWorldModel:
     def __init__(self, client):
         self.client = client
@@ -201,6 +205,8 @@ class WebWorldModel:
         imagination_list = []
         rtn_str += "Proposed New Action: \n"
         rtn_str += action_description + '\n'
+        if _is_stop_action(action_description):
+            return rtn_str
 
         # Initial State-Change on webpage
         change_description = self.state_change_prediction_in_website(screenshot, task, action_description, format)
@@ -216,14 +222,14 @@ class WebWorldModel:
             rtn_str += "Proposed New Action: \n"
             rtn_str += proposed_action_output + '\n'
             proposed_action = proposed_action_output
+            if _is_stop_action(proposed_action):
+                break
             # State-Change prediction in the imagination world
             imagined_state_change = self.state_change_prediction_in_imagination(screenshot, task, imagination_list,
                                                                                 proposed_action, format)
             rtn_str += "Predicted new webpage: \n"
             rtn_str += imagined_state_change + '\n'
 
-            if "stop" in proposed_action_output.lower():
-                break
             imagination_list.append([proposed_action, imagined_state_change])
 
         return rtn_str
